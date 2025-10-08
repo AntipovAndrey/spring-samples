@@ -9,12 +9,15 @@ import org.springframework.boot.runApplication
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.http.HttpStatus
+import org.springframework.security.access.prepost.PreAuthorize
 import org.springframework.security.authentication.*
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity
 import org.springframework.security.config.annotation.web.builders.HttpSecurity
 import org.springframework.security.config.annotation.web.invoke
 import org.springframework.security.config.http.SessionCreationPolicy
 import org.springframework.security.core.Authentication
 import org.springframework.security.core.AuthenticationException
+import org.springframework.security.core.GrantedAuthority
 import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.security.web.AuthenticationEntryPoint
 import org.springframework.security.web.FilterChainProxy
@@ -25,7 +28,7 @@ import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.filter.OncePerRequestFilter
 
-
+@EnableMethodSecurity
 @SpringBootApplication
 class SpringPlaygroundApplication
 
@@ -33,13 +36,16 @@ fun main(args: Array<String>) {
   runApplication<SpringPlaygroundApplication>(*args)
 }
 
+@PreAuthorize("!hasRole('AVOID_ME')")
 @RestController
 class MyRestController {
+
+  @PreAuthorize("hasRole('REQUIRED')")  // overrides @PreAuthorize on class
   @GetMapping("/secured")
   fun secured(): String = "you called secured"
 
   @GetMapping("/not-secured")
-  fun notSecured(): String = "you called NOT-secured"
+  fun notSecured(): String = "you called NOT-secured" // will result in 500 - not matched by the security chain
 }
 
 @Configuration
@@ -128,7 +134,11 @@ class CustomAuthenticationProvider : AuthenticationProvider {
   override fun authenticate(authentication: Authentication): Authentication {
     val token = authentication.credentials as? String ?: throw BadCredentialsException("Missing signature")
     if (token != "1234") throw BadCredentialsException("Invalid token")
-    return UsernamePasswordAuthenticationToken("custom-auth", null, emptyList())
+    val authorities = listOf(
+      GrantedAuthority { "ROLE_REQUIRED" },
+      GrantedAuthority { "ROLE_AVOID_ME" },
+    )
+    return UsernamePasswordAuthenticationToken("custom-auth", null, authorities)
   }
 
   override fun supports(authentication: Class<*>): Boolean {
