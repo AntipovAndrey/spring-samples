@@ -1,0 +1,9 @@
+version: '3.3'
+services:
+  db:
+    image: postgres:16.2
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+    ports:
+      - '5438:5432' # avoid conflict with local postgres
