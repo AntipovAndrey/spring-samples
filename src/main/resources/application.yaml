@@ -1,0 +1,9 @@
+spring:
+
+  application:
+    name: spring-playground
+
+my:
+  my-value:
+    a: a
+    b: b

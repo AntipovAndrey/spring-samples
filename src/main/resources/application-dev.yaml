@@ -1,0 +1,9 @@
+spring:
+  config:
+    import: optional:classpath:/application-abcd.yaml
+
+
+my:
+  my-value:
+    a: d
+    c: c
